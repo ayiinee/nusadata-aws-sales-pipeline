@@ -1,0 +1,3 @@
+sale_id,sale_date,branch_id,product_id,quantity,unit_price_idr
+S003,2026-11-02,BDG,P001,3,25000
+S004,2026-11-02,BDG,P003,1,125000
