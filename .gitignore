@@ -9,3 +9,8 @@ __pycache__/
 crash.log
 *.tfvars
 *.tfvars.json
+build/
+evidence/
+.local/
+*.auto.tfvars
+*.auto.tfvars.json

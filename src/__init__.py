@@ -1,0 +1,1 @@
+"""NusaData sales ingestion application."""

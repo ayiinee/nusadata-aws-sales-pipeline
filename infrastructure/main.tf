@@ -1,6 +1,6 @@
 provider "aws" {
   region  = "ap-southeast-2"
-  profile = "nusatix-dev"
+  profile = var.aws_profile == "" ? null : var.aws_profile
 
   default_tags {
     tags = {

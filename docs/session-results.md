@@ -1,0 +1,96 @@
+# Implementation and verification results
+
+Verified on 4 November 2026 (Asia/Jakarta), in ap-southeast-2. The main demonstration
+remains deployed for review. Temporary recovery resources were removed.
+
+## Milestones 2-6
+
+| Milestone | Observed outcome |
+|---|---|
+| 2. Lambda | Python 3.13 deployed, 256 MiB / 30 seconds; SQS batch size 1, zero batching window, ReportBatchItemFailures enabled |
+| 3. Analytics | Glue and Athena deployed; all five query checks passed using the analyst role |
+| 4. Access | Branch-role uploads succeeded; uploader, analyst, anonymous listing and existing-object read restrictions passed |
+| 5. Monitoring | Four alarms deployed; subscription confirmed; operator confirmed receiving a failure alarm; final alarm states all OK |
+| 6. Recovery | Isolated replay, crash recovery, five denied writes, actual DLQ arrival and redrive passed; primary configuration restored and temporary resources removed |
+
+## Measured results
+
+- Two ACCEPTED files and one REJECTED file produced 4 rows, 7 units, IDR 450,000.
+- JKT / 2026-11-01: 250,000. BDG / 2026-11-02: 200,000.
+- P001: 5 units / 175,000; P002: 1 unit / 150,000; P003: 1 unit / 125,000.
+- Duplicate delivery left output keys and all SQL totals unchanged.
+- Initial totals query `53ec13b1-dc72-4534-920a-7e4e901d7059` scanned 873 bytes,
+  with 608 ms engine time and 724 ms total time. The date-filtered query scanned
+  437 bytes and returned 2 rows / 3 units / 250,000. These tiny scans do not
+  establish a meaningful billing reduction.
+- Fifteen captured Lambda REPORT samples, including recovery invocations, showed
+  maximum reported duration 2,014.49 ms and maximum memory use 93 MiB. Allocation
+  stayed at 256 MiB / 30 seconds. This is not a production performance benchmark.
+
+## Recovery evidence
+
+An empty recovery bucket, ledger and separate Glue database were created. Replaying
+the two accepted raw versions produced 4 rows / 7 units / 450,000 in the recovery
+table. Recovery data was never registered in the primary table.
+
+A simulated crash after output write left IN_PROGRESS. Retry after lease expiry
+produced identical output bytes and one logical output object.
+
+The denial test used the real ingestion queue with its unchanged 180-second
+visibility timeout and receive-count threshold of five, while targeting isolated
+output/ledger resources. CloudWatch recorded five AccessDenied failures. SQS moved
+the message to the DLQ. Removing the denial and starting a real redrive completed
+the source as ACCEPTED with 2 rows and 250,000 revenue. The captured DLQ receive
+count includes an inspection receive; it is not an additional Lambda failure count.
+
+Independent API checks confirmed the original Lambda environment and enabled
+mapping, removed temporary policies, absent recovery bucket/table/database, empty
+source and dead-letter queues, and four OK alarms. Primary queries again returned
+4 rows / 7 units / 450,000. The final Terraform plan reported no resource changes.
+
+## Local evidence
+
+Review before sharing; these directories are ignored by Git:
+
+- `evidence/live-baseline/`: source versions, ledger, query IDs/statistics/CSV exports.
+- `evidence/after-duplicate/`: unchanged keys and repeated SQL checks.
+- `evidence/20261104T153114Z/recovery/`: empty state, replay query, crash window,
+  DLQ arrival/message attributes, redrive, restoration and cleanup.
+- `evidence/final-verification/`: post-recovery SQL, thirteen access/precondition
+  checks, empty queues, and independent cleanup assertions.
+- `evidence/operations/`: 71 exported log events, metric data, alarm/action history,
+  restored configuration and execution measurements.
+- `evidence/email-delivery.json`: operator-confirmed subscription and failure email.
+- `evidence/clean-source/`: 38 tests, packaging and Terraform init/validation passed
+  in a clean source snapshot without local state or credentials. No fresh AWS
+  provisioning was performed from this snapshot.
+- `evidence/final-infrastructure-plan.json`: empty list of resource changes.
+- `evidence/source-secret-check.json`: no key/private-key patterns in the current
+  tracked/nonignored source scan. This is not a historical audit.
+
+## Assignment verification matrix
+
+| ID | Scenario | Status |
+|---|---|---|
+| 01 | Valid fixtures/totals | PASS, live AWS |
+| 02 | Invalid file/report/no contribution | PASS, live AWS |
+| 03 | Duplicate event | PASS, live AWS |
+| 04 | Output-write crash and lease recovery | PASS, live AWS with injected failure |
+| 05 | Denial, DLQ, restore, redrive | PASS, live AWS with isolated output/ledger |
+| 06 | Uploader/analyst restrictions | PASS, actual assumed-role requests |
+| 07 | Anonymous access | PASS, listings and object reads denied for all four buckets |
+| 08 | Partition-filtered query | PASS, execution IDs/results/bytes recorded |
+| 09 | Fresh-checkout deployment | PARTIAL: clean-source checks passed; separate fresh provisioning not performed |
+| 10 | Isolated raw replay | PASS, recovery table totals matched |
+| 11 | Alarm delivery and recovery | PASS, API history and operator-confirmed failure email; final alarms OK |
+| 12 | Full application teardown | NOT RUN: demo retained for review; recovery cleanup passed |
+
+## Publishing work still pending
+
+GitHub workflows are local as requested. No repository, OIDC deployment trust,
+remote-state migration, push or GitHub workflow run was performed. See ci-cd.md.
+
+Final project service cost, credits consumed and cash charged require delayed
+billing data and attribution. The earlier account-wide export is not today's
+project cost. See costs.md. Record the short demonstration and run final full
+teardown when ready; demo.md and runbook.md provide the steps.

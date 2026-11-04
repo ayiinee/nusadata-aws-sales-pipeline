@@ -57,7 +57,7 @@ resource "aws_s3_bucket_policy" "require_tls" {
   policy = jsonencode({
     Version = "2012-10-17"
 
-    Statement = [
+    Statement = concat([
       {
         Sid       = "DenyInsecureTransport"
         Effect    = "Deny"
@@ -76,7 +76,16 @@ resource "aws_s3_bucket_policy" "require_tls" {
           }
         }
       }
-    ]
+      ], each.key == "raw" ? [{
+        Sid       = "RequireCreateOnlyUploads"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = "${each.value.arn}/incoming/*"
+        Condition = {
+          StringNotEquals = { "s3:if-none-match" = "*" }
+        }
+    }] : [])
   })
 }
 

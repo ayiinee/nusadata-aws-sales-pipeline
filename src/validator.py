@@ -50,6 +50,13 @@ def rejected(errors):
 
 
 def validate_sales_csv(file_path, source_key):
+    """Read a bounded local file and validate its contents."""
+    with Path(file_path).open("rb") as file:
+        content = file.read(MAX_FILE_BYTES + 1)
+    return validate_sales_bytes(content, source_key)
+
+
+def validate_sales_bytes(content, source_key):
     """
     Validate a local file against its intended S3 object key.
 
@@ -70,10 +77,6 @@ def validate_sales_csv(file_path, source_key):
         return rejected([
             {"line": None, "reason": "Invalid date in source key."}
         ])
-
-    # Read only enough bytes to detect the size limit.
-    with Path(file_path).open("rb") as file:
-        content = file.read(MAX_FILE_BYTES + 1)
 
     if len(content) > MAX_FILE_BYTES:
         return rejected([

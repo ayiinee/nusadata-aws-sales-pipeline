@@ -37,3 +37,28 @@ output "dlq_url" {
 output "ledger_table_name" {
   value = aws_dynamodb_table.ledger.name
 }
+
+output "function_name" {
+  value = aws_lambda_function.processor.function_name
+}
+output "event_source_mapping_uuid" {
+  value = aws_lambda_event_source_mapping.ingest.uuid
+}
+output "database_name" {
+  value = aws_glue_catalog_database.sales.name
+}
+output "table_name" {
+  value = aws_glue_catalog_table.sales.name
+}
+output "workgroup_name" {
+  value = aws_athena_workgroup.analytics.name
+}
+output "uploader_role_arns" {
+  value = { for branch, role in aws_iam_role.uploader : branch => role.arn }
+}
+output "analyst_role_arn" {
+  value = aws_iam_role.analyst.arn
+}
+output "ops_topic_arn" {
+  value = aws_sns_topic.ops.arn
+}

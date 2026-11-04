@@ -1,8 +1,5 @@
 from contextlib import closing
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-from src.validator import MAX_FILE_BYTES, validate_sales_csv
+from src.validator import MAX_FILE_BYTES, validate_sales_bytes
 
 
 def validate_s3_source(
@@ -25,11 +22,4 @@ def validate_s3_source(
         # One extra byte lets the validator detect oversized files.
         content = stream.read(MAX_FILE_BYTES + 1)
 
-    with TemporaryDirectory() as temporary_directory:
-        file_path = Path(temporary_directory) / "source.csv"
-        file_path.write_bytes(content)
-
-        return validate_sales_csv(
-            file_path=file_path,
-            source_key=source_key,
-        )
+    return validate_sales_bytes(content, source_key)
