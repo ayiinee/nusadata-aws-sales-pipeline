@@ -87,10 +87,20 @@ Review before sharing; these directories are ignored by Git:
 
 ## Publishing work still pending
 
-GitHub workflows are local as requested. No repository, OIDC deployment trust,
-remote-state migration, push or GitHub workflow run was performed. See ci-cd.md.
+The public GitHub repository was subsequently published. The Checks workflow
+passed on 4 November 2026 for commit `35e2593` (run 41866925321), including tests,
+packaging, Terraform formatting, initialization and validation. GitHub Actions
+deployment, OIDC trust, and remote-state migration still require verification.
+See ci-cd.md for configuration steps.
 
-Final project service cost, credits consumed and cash charged require delayed
-billing data and attribution. The earlier account-wide export is not today's
-project cost. See costs.md. Record the short demonstration and run final full
-teardown when ready; demo.md and runbook.md provide the steps.
+On 29 December 2026 the existing AWS deployment was independently queried again:
+4 rows, 7 units, IDR 450,000 and 873/437 bytes scanned. All four alarms were OK
+and the SNS subscription was confirmed. Evidence is under `evidence/dec29-before-cleanup/`.
+
+A four-minute English narrated portfolio walkthrough was rendered from the recorded
+verification evidence in `build/nusadata-portfolio-demo.mp4` (local, ignored by Git).
+It covers architecture, valid and rejected data, Athena, access checks and recovery.
+
+The delayed account-wide billing export showed usage offset by credits and
+included unrelated workloads. Project-only attribution was unavailable for the linked account. See
+costs.md. Full application teardown and live automated deployment remain pending.

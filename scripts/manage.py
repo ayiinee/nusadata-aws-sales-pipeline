@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -227,16 +227,18 @@ def monitoring(base, cfg, evidence):
     print("Alarm configuration saved; email confirmation:", any(sub["SubscriptionArn"] != "PendingConfirmation" for sub in subscriptions))
 
 
-def cost(base, evidence):
+def cost(base, evidence, start=None, end=None):
     today = datetime.now(timezone.utc).date()
-    start = today.replace(day=1).isoformat()
-    end = today.isoformat()
+    start = start or today.replace(day=1)
+    end = end or today
+    if start > end or end > today:
+        raise ValueError("Choose a completed billing interval with an exclusive end date no later than today (UTC)")
     if start == end:
-        save(evidence / "cost.json", {"status": "PENDING", "reason": "No complete day in current month"})
+        save(evidence / "cost.json", {"status": "PENDING", "reason": "No complete day in the selected interval"})
         return
     try:
         response = base.client("ce", region_name="us-east-1").get_cost_and_usage(
-            TimePeriod={"Start": start, "End": end}, Granularity="DAILY", Metrics=["UnblendedCost"],
+            TimePeriod={"Start": start.isoformat(), "End": end.isoformat()}, Granularity="DAILY", Metrics=["UnblendedCost"],
             GroupBy=[{"Type": "DIMENSION", "Key": "RECORD_TYPE"}],
         )
         save(evidence / "cost.json", {"scope": "account-wide; not solely NusaData", "response": response})
@@ -249,11 +251,19 @@ def main():
     parser.add_argument("command", choices=["upload", "verify", "security", "duplicate", "monitoring", "cost"])
     parser.add_argument("--profile", default=None)
     parser.add_argument("--evidence", default=None)
+    parser.add_argument("--start", type=date.fromisoformat, help="Cost interval start (inclusive, UTC date)")
+    parser.add_argument("--end", type=date.fromisoformat, help="Cost interval end (exclusive, UTC date)")
     args = parser.parse_args()
-    cfg = outputs()
-    base = session(args.profile, cfg["region"])
+    if args.command != "cost" and (args.start or args.end):
+        parser.error("--start and --end are only valid for the cost command")
     evidence = Path(args.evidence) if args.evidence else ROOT / "evidence" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") / args.command
     evidence.mkdir(parents=True, exist_ok=True)
+    if args.command == "cost":
+        cost(session(args.profile), evidence, args.start, args.end)
+        print("Evidence:", evidence)
+        return
+    cfg = outputs()
+    base = session(args.profile, cfg["region"])
     if args.command == "upload":
         sources = upload(base, cfg)
         save(evidence / "sources.json", sources)
@@ -266,8 +276,6 @@ def main():
         globals()[args.command](base, cfg, sources, evidence)
     elif args.command == "monitoring":
         monitoring(base, cfg, evidence)
-    elif args.command == "cost":
-        cost(base, evidence)
     print("Evidence:", evidence)
 
 

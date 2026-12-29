@@ -12,5 +12,6 @@ crash.log
 build/
 evidence/
 .local/
+infrastructure/backend.tf
 *.auto.tfvars
 *.auto.tfvars.json

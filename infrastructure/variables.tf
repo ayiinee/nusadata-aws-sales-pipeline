@@ -9,6 +9,7 @@ variable "ops_email" {
   description = "Operator email for SNS alarms. Confirm the subscription email."
   type        = string
   default     = ""
+  sensitive   = true
 }
 
 variable "trusted_operator_arn" {

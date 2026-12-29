@@ -67,6 +67,9 @@ Export all evidence and note the billing observation interval. Run
 `python -m scripts.teardown --confirm-account YOUR_ACCOUNT_ID` only when ready to
 remove the demo. The script checks account/bucket boundaries, aborts incomplete
 uploads, deletes current/noncurrent versions and delete markers, then invokes
-Terraform destroy. Check recovery resources and retained state separately. Keep
+Terraform destroy. After destroy the script verifies the four buckets, function,
+event mapping, ledger, Glue database, Athena workgroup, queues, SNS topic, roles,
+alarms, log group and Terraform managed resources are absent and saves a local
+verification report. Check recovery resources and retained state separately. Keep
 encrypted state backups until you have verified cleanup; do not delete other
 projects' resources.

@@ -8,11 +8,24 @@ An account-wide Cost Explorer request during this session returned the interval
 2026-11-01 through 2026-11-04 exclusive. November 3 showed USD 0.0000485 Usage and
 USD -0.0000485 Credit; these are estimated account-level entries from before the
 current live test interval. They do not measure November 4's deployment/recovery
-usage, establish project attribution, or prove the final cash charged. Today's
-usage and the final billing observation remain pending.
+usage, establish project attribution, or prove the final cash charged.
 
-Run `python -m scripts.manage cost` after usage has appeared in AWS Billing. The
-command stores account-wide daily UnblendedCost grouped by record type where
+The later account-wide Cost Explorer export on 29 December 2026 covers the
+55 complete UTC dates from 4 November through 28 December. Account-wide usage
+was offset by credits, with twenty-eight daily entries marked estimated. The
+account also contained unrelated workloads. Across the entire account, recorded
+usage for S3 was approximately USD 0.001437, Athena USD 0.000800, and DynamoDB
+USD 0.000020. Cost Explorer itself recorded USD 0.010000.
+
+The Project tag returned no attributed values and AWS denied access to cost
+allocation tags for this linked account. NusaData-specific charges and final
+invoiced cash charged therefore cannot be determined from this export. The raw
+daily and service-level exports are retained locally under `evidence/final-billing/`.
+
+Run `python -m scripts.manage cost --start 2026-11-04 --end YYYY-MM-DD` after
+usage has appeared in AWS Billing. The end date is exclusive and UTC. The command
+also works after Terraform teardown and defaults to the current month when dates
+are omitted. It stores account-wide daily UnblendedCost grouped by record type where
 available. Cost Explorer may be unavailable, delayed, or contain other workloads;
 review the billing console and distinguish NusaData from unrelated usage.
 

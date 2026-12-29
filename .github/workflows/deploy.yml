@@ -2,7 +2,7 @@ name: Deploy dev
 on:
   workflow_dispatch:
   push:
-    branches: [master]
+    branches: [main]
 concurrency:
   group: nusadata-dev-deployment
   cancel-in-progress: false
@@ -11,12 +11,12 @@ permissions:
   id-token: write
 jobs:
   deploy:
-    if: vars.AWS_DEPLOY_ROLE_ARN != '' && vars.TF_STATE_BUCKET != ''
+    if: vars.DEPLOY_ENABLED == 'true' && vars.AWS_DEPLOY_ROLE_ARN != '' && vars.TF_STATE_BUCKET != ''
     environment: dev
     runs-on: ubuntu-latest
     env:
       TF_VAR_trusted_operator_arn: ${{ vars.AWS_OPERATOR_ROLE_ARN }}
-      TF_VAR_ops_email: ${{ vars.OPS_EMAIL }}
+      TF_VAR_ops_email: ${{ secrets.OPS_EMAIL }}
       TF_VAR_additional_operator_arns: '["${{ vars.AWS_DEPLOY_ROLE_ARN }}"]'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -31,6 +31,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-southeast-2
+          mask-aws-account-id: true
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/build.py
