@@ -73,3 +73,9 @@ alarms, log group and Terraform managed resources are absent and saves a local
 verification report. Check recovery resources and retained state separately. Keep
 encrypted state backups until you have verified cleanup; do not delete other
 projects' resources.
+If a destroy is interrupted after Terraform outputs are removed, resume using
+the same `--evidence` directory containing `deployment-outputs.json`.
+
+The dedicated Athena workgroup uses `force_destroy = true` so teardown can remove
+its recorded query executions and saved workgroup objects. Export the query
+evidence and disable the deployment gate before starting teardown.

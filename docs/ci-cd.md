@@ -25,8 +25,11 @@ Before enabling deploy:
 3. Add an S3 backend block locally; run Terraform init with migration to key
    nusadata/dev/terraform.tfstate. Back up local state first and verify a no-change
    plan after migration. Never put state in Git.
-4. Configure GitHub OIDC trust with audience sts.amazonaws.com and exact subject
-   repo:OWNER/REPOSITORY:environment:dev. Restrict environment deployment branches
+4. Configure GitHub OIDC trust with audience sts.amazonaws.com and exact subject.
+   Check the repository's `actions/oidc/customization/sub` API. Where immutable
+   subjects are enabled, use the returned `sub_claim_prefix` followed by
+   `:environment:dev`; otherwise use `repo:OWNER/REPOSITORY:environment:dev`.
+   Restrict environment deployment branches
    to `main`. Do not use wildcard repository trust or long-term access keys.
 5. Scope the deployment role to nusadata-dev resource ARNs, the nusadata_dev Glue
    catalog objects, the state bucket, the processor role for iam:PassRole, and role

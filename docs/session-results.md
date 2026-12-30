@@ -93,6 +93,19 @@ packaging, Terraform formatting, initialization and validation. GitHub Actions
 deployment, OIDC trust, and remote-state migration still require verification.
 See ci-cd.md for configuration steps.
 
+The [29 December finalization Checks run](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52539116637)
+also passed for commit `6f21758`. The Deploy dev workflow was skipped because
+the deployment gate remained disabled.
+
+On 30 December, GitHub OIDC trust and a private versioned S3 state backend were
+configured. The migrated state retained all existing application resources.
+The initial deployment run exposed the immutable OIDC subject format used by
+this repository. After correcting the exact trust subject, the
+[deployment run](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52709767738)
+passed: Terraform updated five resources with zero additions or deletions,
+all three fixture versions were reused, and Athena returned 4 rows, 7 units,
+IDR 450,000. This verified a live authenticated CI deployment through remote state.
+
 On 29 December 2026 the existing AWS deployment was independently queried again:
 4 rows, 7 units, IDR 450,000 and 873/437 bytes scanned. All four alarms were OK
 and the SNS subscription was confirmed. Evidence is under `evidence/dec29-before-cleanup/`.

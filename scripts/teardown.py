@@ -1,5 +1,6 @@
 """Export evidence first; explicitly empty project buckets before Terraform destroy."""
 import argparse
+import json
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,7 +65,16 @@ def main():
     parser.add_argument("--auto-approve", action="store_true", help="Confirm the project resource deletion without an interactive Terraform prompt")
     parser.add_argument("--evidence", type=Path, help="Directory for teardown verification evidence")
     args = parser.parse_args()
+    evidence = args.evidence or ROOT / "evidence" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") / "teardown"
+    deployment_record = evidence / "deployment-outputs.json"
     cfg = outputs()
+    if not all(key in cfg for key in ("region", "account_id", "bucket_names", "event_source_mapping_uuid")):
+        if not deployment_record.is_file():
+            raise RuntimeError("Terraform outputs are incomplete; resume with the original --evidence directory")
+        recorded = json.loads(deployment_record.read_text(encoding="utf-8"))
+        if any(cfg[key] != recorded[key] for key in ("account_id", "region", "bucket_names") if key in cfg):
+            raise ValueError("Current outputs differ from the saved deployment record")
+        cfg = recorded
     base = session(region=cfg["region"])
     account = base.client("sts").get_caller_identity()["Account"]
     if args.confirm_account != account or account != cfg["account_id"]:
@@ -72,10 +82,16 @@ def main():
     expected = {purpose: f'nusadata-dev-{purpose}-{account}-{cfg["region"]}' for purpose in ("raw", "curated", "quarantine", "results")}
     if cfg["bucket_names"] != expected:
         raise ValueError("Terraform outputs do not match the four expected project buckets")
-    evidence = args.evidence or ROOT / "evidence" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") / "teardown"
-    save(evidence / "deployment-outputs.json", cfg)
+    save(deployment_record, cfg)
     s3 = base.client("s3")
     for bucket in expected.values():
+        try:
+            s3.head_bucket(Bucket=bucket, ExpectedBucketOwner=account)
+        except ClientError as error:
+            if error.response["Error"]["Code"] in ("404", "NoSuchBucket", "NotFound"):
+                print("Project bucket already absent:", bucket, flush=True)
+                continue
+            raise
         for page in s3.get_paginator("list_multipart_uploads").paginate(Bucket=bucket):
             for upload in page.get("Uploads", []):
                 s3.abort_multipart_upload(Bucket=bucket, Key=upload["Key"], UploadId=upload["UploadId"])
@@ -92,7 +108,7 @@ def main():
                 result = s3.delete_objects(Bucket=bucket, Delete={"Objects": objects})
                 if result.get("Errors"):
                     raise RuntimeError(str(result["Errors"]))
-        print("Emptied project bucket:", bucket)
+        print("Emptied project bucket:", bucket, flush=True)
     destroy_options = ["-auto-approve", "-input=false"] if args.auto_approve else []
     terraform("destroy", *destroy_options)
     save(evidence / "verified-removal.json", verify_removed(base, cfg))

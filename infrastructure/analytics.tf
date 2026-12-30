@@ -44,7 +44,8 @@ resource "aws_glue_catalog_table" "sales" {
 }
 
 resource "aws_athena_workgroup" "analytics" {
-  name = "nusadata-dev-analytics"
+  name          = "nusadata-dev-analytics"
+  force_destroy = true
   configuration {
     enforce_workgroup_configuration    = true
     publish_cloudwatch_metrics_enabled = true
