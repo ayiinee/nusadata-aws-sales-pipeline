@@ -58,6 +58,13 @@ CloudWatch watches queue backlog, DLQ messages, Lambda errors and explicitly
 reported partial-processing failures. SNS delivers operator alarms after email
 subscription confirmation.
 
+On 30 December 2026, a GitHub-hosted runner authenticated through repository-bound
+OIDC and deployed the existing Terraform-managed environment. A second clean-runner
+test used empty application state, provisioned 49 resources, ingested all fixture
+files and reproduced the original SQL results. All 49 resources and the temporary
+CI bootstrap were subsequently removed, with independent AWS verification recorded
+in session-results.md. The deployment workflow remains available for future use.
+
 ## Limitations and next improvement
 
 This is a synthetic portfolio lab, not production-proven infrastructure. It

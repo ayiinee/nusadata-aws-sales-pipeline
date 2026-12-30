@@ -14,6 +14,19 @@ The [Checks workflow run](https://github.com/ayiinee/nusadata-aws-sales-pipeline
 passed on 4 November 2026 for commit `35e2593`, including the tests, Lambda package,
 Terraform formatting, initialization, and validation.
 
+On 30 December 2026, the deployment workflow was exercised against both the
+existing migrated state and a verified empty application state. The [existing-state
+run](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52709767738)
+reused all source versions. The [fresh provisioning
+run](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52711590390)
+created all 49 Terraform resources and passed the upload and Athena smoke checks.
+
+Following successful verification, both the application and the temporary CI
+bootstrap were removed. The deployment gate is false; the state bucket, its
+versions, deployment role, project-created OIDC provider and deployment
+credentials/configuration were removed. The workflow remains in the repository
+and can be configured again using the setup below.
+
 Before enabling deploy:
 
 1. Configure a protected GitHub environment named dev for the existing repository
@@ -46,8 +59,9 @@ Before enabling deploy:
 7. Run the PR workflow, review a saved deployment plan, merge to `main`, and retain
    the run URL and smoke-query evidence. Uploads reuse existing fixture versions.
 
-The generated backend block exists only on the CI runner. Keep the corresponding
-local backend block and ignored backend settings after state migration. A remote
-state bucket and deployment trust are not claimed as deployed in this session.
+The generated backend block exists on the CI runner. While remote state is live,
+keep the corresponding local backend block and ignored backend settings. After
+verified teardown, disable deployment, archive the empty state, remove the
+project-specific bootstrap, and reinitialize the local Terraform backend.
 
 Reference: [GitHub OIDC in AWS](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html).

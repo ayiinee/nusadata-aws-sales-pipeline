@@ -4,6 +4,12 @@ Independent portfolio lab using synthetic sales. Branch CSV uploads become valid
 partitioned JSONL that analysts query with Athena. This is a demonstration workload,
 not a production-proven service.
 
+**Portfolio verification complete.** All 12 verification scenarios passed, including
+clean-runner AWS provisioning and final teardown. The application and temporary CI
+bootstrap resources were removed on 30 December 2026. See the
+[verification results](docs/session-results.md), [existing-state CI deployment](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52709767738),
+and [fresh deployment](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52711590390).
+
 ## Architecture
 
 ```mermaid

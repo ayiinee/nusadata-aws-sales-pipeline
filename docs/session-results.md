@@ -1,7 +1,8 @@
 # Implementation and verification results
 
-Verified on 4 November 2026 (Asia/Jakarta), in ap-southeast-2. The main demonstration
-remains deployed for review. Temporary recovery resources were removed.
+Initial live verification was performed on 4 November 2026 (Asia/Jakarta), in
+ap-southeast-2. Automated deployment, fresh provisioning and teardown were tested
+on 30 December 2026. Temporary recovery resources were removed.
 
 ## Milestones 2-6
 
@@ -67,6 +68,15 @@ Review before sharing; these directories are ignored by Git:
 - `evidence/final-infrastructure-plan.json`: empty list of resource changes.
 - `evidence/source-secret-check.json`: no key/private-key patterns in the current
   tracked/nonignored source scan. This is not a historical audit.
+- `evidence/ci-deployment/`: captured logs from existing-state deployment and
+  fresh provisioning in GitHub Actions.
+- `evidence/first-environment-teardown/`: AWS API assertions and empty managed state
+  before fresh provisioning.
+- `evidence/fresh-deployment/`: fresh source versions, ledger and query results.
+- `evidence/final-application-teardown/`: verified absence of all application services
+  and an empty managed-resource list after destruction.
+- `evidence/final-ci-cleanup/`: verification of removed CI state bucket, deployment
+  role, project-created OIDC provider, and deployment configuration.
 
 ## Assignment verification matrix
 
@@ -80,18 +90,17 @@ Review before sharing; these directories are ignored by Git:
 | 06 | Uploader/analyst restrictions | PASS, actual assumed-role requests |
 | 07 | Anonymous access | PASS, listings and object reads denied for all four buckets |
 | 08 | Partition-filtered query | PASS, execution IDs/results/bytes recorded |
-| 09 | Fresh-checkout deployment | PARTIAL: clean-source checks passed; separate fresh provisioning not performed |
+| 09 | Fresh-checkout deployment | PASS, clean GitHub runner provisioned 49 resources from verified empty state and passed upload/SQL checks |
 | 10 | Isolated raw replay | PASS, recovery table totals matched |
 | 11 | Alarm delivery and recovery | PASS, API history and operator-confirmed failure email; final alarms OK |
-| 12 | Full application teardown | NOT RUN: demo retained for review; recovery cleanup passed |
+| 12 | Full application teardown | PASS, all 49 resources destroyed and absence independently verified; CI bootstrap also removed |
 
-## Publishing work still pending
+## Repository and deployment verification
 
 The public GitHub repository was subsequently published. The Checks workflow
 passed on 4 November 2026 for commit `35e2593` (run 41866925321), including tests,
-packaging, Terraform formatting, initialization and validation. GitHub Actions
-deployment, OIDC trust, and remote-state migration still require verification.
-See ci-cd.md for configuration steps.
+packaging, Terraform formatting, initialization and validation. See ci-cd.md for
+configuration steps.
 
 The [29 December finalization Checks run](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52539116637)
 also passed for commit `6f21758`. The Deploy dev workflow was skipped because
@@ -106,6 +115,30 @@ passed: Terraform updated five resources with zero additions or deletions,
 all three fixture versions were reused, and Athena returned 4 rows, 7 units,
 IDR 450,000. This verified a live authenticated CI deployment through remote state.
 
+The initial environment was subsequently destroyed. AWS API checks confirmed
+the four buckets, Lambda, event mapping, ledger, Glue database, Athena workgroup,
+two SQS queues, SNS topic, IAM roles, alarms, and log group were absent. Terraform
+contained no managed resources. The initial destroy exposed Athena's workgroup
+history deletion requirement. The dedicated workgroup configuration and resumable
+teardown were fixed; the [Checks run for the change](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52711165017)
+passed.
+
+The [fresh deployment run](https://github.com/ayiinee/nusadata-aws-sales-pipeline/actions/runs/52711590390)
+used commit `768731e`, a new GitHub-hosted runner, OIDC credentials, and the verified
+empty remote application state. Terraform created 49 resources and changed or
+destroyed none. All three source files were uploaded through their branch roles.
+Athena returned 4 rows, 7 units, IDR 450,000, and 873/437 scan bytes. An independent
+local query and ledger export reproduced those results from the new deployment.
+
+The final Terraform destroy subsequently removed all 49 application resources.
+Independent API checks verified the same service-level absences as the first
+teardown and Terraform returned an empty managed-resource list. The project-created
+GitHub OIDC provider was removed after checking that no other roles referenced it.
+The deployment role, private state bucket and its object versions were also removed.
+GitHub deployment secrets and the role/backend variables were deleted, and the
+deployment gate was set to false. The repository and Actions run history remain
+available. No active project application or CI bootstrap resources were retained.
+
 On 29 December 2026 the existing AWS deployment was independently queried again:
 4 rows, 7 units, IDR 450,000 and 873/437 bytes scanned. All four alarms were OK
 and the SNS subscription was confirmed. Evidence is under `evidence/dec29-before-cleanup/`.
@@ -116,4 +149,4 @@ It covers architecture, valid and rejected data, Athena, access checks and recov
 
 The delayed account-wide billing export showed usage offset by credits and
 included unrelated workloads. Project-only attribution was unavailable for the linked account. See
-costs.md. Full application teardown and live automated deployment remain pending.
+costs.md.

@@ -22,7 +22,7 @@ actual observed results. An expected result is not a completed test.
 | 11 | Alarm delivery | Confirmed subscription, failure email received, alarm recovery |
 | 12 | Teardown | Exported evidence; versions, queues, logs, recovery resources removed |
 
-The current session's detailed live outcomes will be recorded in
-`docs/session-results.md`. Clean-checkout reproduction, final teardown, and mailbox
-receipt require their own explicit evidence; the script definitions alone do not
-prove those scenarios passed.
+The detailed live outcomes are recorded in [session-results.md](session-results.md).
+All twelve scenarios passed. Fresh AWS provisioning was performed from a new
+GitHub runner with verified empty application state on 30 December 2026. Final
+teardown was confirmed through separate AWS API checks and empty Terraform state.

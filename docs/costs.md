@@ -22,6 +22,12 @@ allocation tags for this linked account. NusaData-specific charges and final
 invoiced cash charged therefore cannot be determined from this export. The raw
 daily and service-level exports are retained locally under `evidence/final-billing/`.
 
+A follow-up export on 30 December extends the observation through 29 December
+(56 completed UTC dates; 29 estimated). Account-wide usage was again offset by
+credits. This export is stored under `evidence/billing-through-dec29/`. Usage from
+30 December's fresh deployment and cleanup cannot be finalized from this snapshot;
+the UTC day was still incomplete.
+
 Run `python -m scripts.manage cost --start 2026-11-04 --end YYYY-MM-DD` after
 usage has appeared in AWS Billing. The end date is exclusive and UTC. The command
 also works after Terraform teardown and defaults to the current month when dates
